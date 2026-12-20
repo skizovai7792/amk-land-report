@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta id="amkViewportMeta" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>AMK জমির ফিল্ড রিপোর্ট</title>
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AMK Land" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css?v=1" />
+    <script>
+    // 1. Capture `beforeinstallprompt` immediately in <head> so fast cached loads NEVER miss it!
+    window.__amkDeferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      window.__amkDeferredPrompt = e;
+      window.dispatchEvent(new Event("amk-install-ready"));
+    });
+
+    // 2. Detect Standalone Installed App mode & lock Mobile App viewport even if Chrome Browser has "Desktop site" ON!
+    window.__amkIsStandaloneApp = function () {
+      return (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.navigator.standalone === true ||
+        !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
+        window.location.search.indexOf("app=1") !== -1
+      );
+    };
+
+    var __amkCurrentZoom = 1;
+    var __amkLastOrientKey = "";
+
+    window.__amkApplyAppMobileLock = function (forceRecalc) {
+      var docEl = document.documentElement;
+      // Real APK (Capacitor WebView): Chrome "Desktop site" never touch it. No zoom hack needed.
+      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+        __amkCurrentZoom = 1;
+        docEl.classList.add("amk-is-app", "amk-native-apk");
+        docEl.classList.remove("amk-forced-mobile");
+        docEl.style.zoom = "";
+        return;
+      }
+      if (!window.__amkIsStandaloneApp()) {
+        __amkCurrentZoom = 1;
+        docEl.classList.remove("amk-is-app", "amk-forced-mobile");
+        docEl.style.zoom = "";
+        return;
+      }
+      docEl.classList.add("amk-is-app");
+
+      // IMPORTANT: In Chrome Android "Desktop site" mode, `screen.width` is spoofed to 980/1080!
+      // So detect handheld touch phones via `(pointer: coarse)` / `(hover: none)` instead of `screen.width <= 580`!
+      var isCoarseTouch =
+        window.matchMedia("(pointer: coarse)").matches ||
+        (window.matchMedia("(hover: none)").matches && (navigator.maxTouchPoints > 0 || "ontouchstart" in window));
+      if (!isCoarseTouch) {
+        __amkCurrentZoom = 1;
+        docEl.classList.remove("amk-forced-mobile");
+        docEl.style.zoom = "";
+        return;
+      }
+
+      var isLandscape = window.matchMedia("(orientation: landscape)").matches;
+      var orientKey = window.screen.width + "x" + window.screen.height + ":" + (isLandscape ? "L" : "P");
+      // Ignore vertical-only `resize` events fired when the mobile keyboard opens/closes while typing!
+      if (!forceRecalc && orientKey === __amkLastOrientKey && __amkCurrentZoom !== 1) {
+        return;
+      }
+      __amkLastOrientKey = orientKey;
+
+      // Compute true mobile CSS width even when Chrome Desktop-site spoofs screen.width to 980 or 1080
+      var rawMinScreen = Math.min(window.screen.width || 390, window.screen.height || 800);
+      var portraitW = (rawMinScreen >= 280 && rawMinScreen <= 540) ? rawMinScreen : 390;
+      var targetW = isLandscape ? Math.min(Math.round(portraitW * 1.65), 640) : portraitW;
+
+      // Measure raw layout width (980px when Chrome Android Desktop site is enabled!)
+      var clientW = docEl.clientWidth || window.innerWidth || 0;
+      if (!clientW) return;
+      var rawLayoutW = Math.round(clientW * (__amkCurrentZoom || 1));
+
+      if (rawLayoutW > targetW + 120) {
+        var zoomFactor = rawLayoutW / targetW;
+        __amkCurrentZoom = zoomFactor;
+        docEl.style.zoom = zoomFactor.toFixed(4);
+        docEl.classList.add("amk-forced-mobile");
+      } else {
+        __amkCurrentZoom = 1;
+        docEl.style.zoom = "";
+        docEl.classList.remove("amk-forced-mobile");
+      }
+    };
+
+    window.__amkApplyAppMobileLock(true);
+    window.addEventListener("load", function () {
+      window.__amkApplyAppMobileLock(true);
+    });
+    window.addEventListener("resize", function () {
+      window.__amkApplyAppMobileLock(false);
+    });
+    window.addEventListener("orientationchange", function () {
+      setTimeout(function () { window.__amkApplyAppMobileLock(true); }, 150);
+    });
+
+    // 3. Purge legacy permanent localStorage drafts & outdated SW caches (keep sessionStorage for active session!)
+    (function () {
+      try { localStorage.clear(); } catch (_) {}
+      if ("caches" in window) {
+        caches.keys().then(function (keys) {
+          var stale = keys.filter(function (k) {
+            return k.indexOf("amk-land-report-pwa-") === 0 && k !== "amk-land-report-pwa-v2";
+          });
+          if (stale.length > 0) {
+            Promise.all(stale.map(function (k) { return caches.delete(k); })).then(function () {
+              if (!window.location.hash.includes("reloaded")) {
+                window.location.replace(window.location.pathname + window.location.search + "#reloaded");
+                window.location.reload();
+              }
+            });
+          } else if (window.location.hash === "#reloaded") {
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+          }
+        });
+      }
+    })();
+  </script>
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">AMK</div>
+        <div>
+          <h1>জমির ফিল্ড রিপোর্ট</h1>
+          <p class="subtitle">AMK Associates / Advisory Limited &middot; Land Field Report</p>
+        </div>
+      </div>
+      <div class="pwa-bar">
+        <span id="offlineStatusPill" class="status-pill status-online">Online · Offline Ready</span>
+        <button type="button" id="installAppBtn" class="btn-install">📲 Install App</button>
+      </div>
+      <div class="progress-wrap" aria-live="polite">
+        <div class="progress-meta">
+          <span id="progressLabel">0 / 0 পূরণ হয়েছে</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+      <button type="button" id="remainChip" class="remain-chip">⚠️ বাকি আছে: 0 টি — দেখুন</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="errorBanner" class="alert alert-error hidden" role="alert">
+      <div class="alert-header">
+        <strong>⚠️ এগুলো এখনো বাকি (<span id="missingCount">0</span>)</strong>
+        <button type="button" id="closeErrorBtn" class="btn-icon" aria-label="Close">✕</button>
+      </div>
+      <p class="alert-sub">সব <b>*</b> চিহ্নিত ঘর পূরণ / টিক না দিলে PDF তৈরি হবে না। যেটাতে ট্যাপ করবেন সেখানে চলে যাবে। পূরণ করলে লিস্ট থেকে নিজে থেকেই সরে যাবে:</p>
+      <ul id="missingList" class="missing-list"></ul>
+    </section>
+
+    <section id="successBanner" class="alert alert-success hidden" role="status">
+      <div class="alert-header">
+        <strong>✅ PDF তৈরি হয়েছে!</strong>
+        <button type="button" id="closeSuccessBtn" class="btn-icon" aria-label="Close">✕</button>
+      </div>
+      <p id="successMsg" class="alert-sub"></p>
+    </section>
+
+    <form id="fieldReportForm" autocomplete="off" novalidate>
+      <div id="formSections"></div>
+      <div class="action-bar">
+        <button type="button" id="resetBtn" class="btn btn-secondary">🗑️ মুছে ফেলুন</button>
+        <button type="submit" id="submitBtn" class="btn btn-primary"><span id="submitLabel">📄 Submit &amp; PDF</span></button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="footer">
+    <p>AMK Associates Limited &middot; Land Field Report &middot; Works offline</p>
+    <p id="buildTag" style="font-size:11px;opacity:.7"></p>
+  </footer>
+
+  <div id="installHelpModal" class="install-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="install-modal-card">
+      <div class="install-modal-head">
+        <strong id="installModalTitle">📲 Install AMK Land App</strong>
+        <button type="button" id="closeInstallModalBtn" class="btn-icon" aria-label="Close">✕</button>
+      </div>
+      <div class="install-modal-body">
+        <p><strong>Android APK:</strong><br />GitHub &rarr; Actions &rarr; সর্বশেষ সবুজ build &rarr; <b>AMK-Land-Report-APK</b> নামিয়ে ভিতরের <b>app-debug.apk</b> ইনস্টল করুন। (Chrome এর "Desktop site" এটাকে প্রভাবিত করে না।)</p>
+        <p><strong>Chrome shortcut:</strong><br />⋮ &rarr; Install app। এটা Chrome এর ভিতরে চলে, তাই Desktop site অন থাকলে সমস্যা হতে পারে।</p>
+        <p><strong>iPhone:</strong><br />Safari &rarr; Share (⬆) &rarr; Add to Home Screen।</p>
+      </div>
+      <button type="button" id="okInstallModalBtn" class="btn btn-primary" style="width:100%;max-width:none;margin-top:8px;">ঠিক আছে</button>
+    </div>
+  </div>
+
+  <div id="pdfHost" aria-hidden="true"></div>
+
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/html-to-image.min.js"></script>
+  <script src="app.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "appId": "com.amk.landreport",
+  "appName": "AMK Land Report",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f1f5f9" }
+}

@@ -674,3 +674,6 @@ body { background: #f5f5f5; }
 .date-wrap .date-text { flex: 1; }
 .date-btn { flex-shrink: 0; width: 48px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; font-size: 20px; cursor: pointer; }
 .date-native { position: absolute; right: 0; bottom: 0; width: 48px; height: 100%; opacity: 0; pointer-events: none; }
+.map-frame { border-radius: 10px; }
+.sketch-photo { width: 100%; max-height: 60vh; object-fit: contain; background: #fff; border: 1.5px dashed #94a3b8; border-radius: 10px; margin-top: 0; }
+.sketch-canvas.hidden, .sketch-photo.hidden { display: none; }

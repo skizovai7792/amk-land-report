@@ -89,7 +89,7 @@ const FORM_SCHEMA = [
       { id: "dist_road", label: "নিকটবর্তী প্রধান সড়ক থেকে দূরত্ব", type: "distance", required: true },
       { id: "dist_bank", label: "নিকটবর্তী ব্যাংক শাখা / অফিস থেকে দূরত্ব", type: "distance", required: false },
       { id: "income", label: "সম্পত্তি থেকে বার্ষিক আয় (আনুমানিক, টাকা)", type: "income", required: false },
-      { id: "current_use", label: "সম্পত্তির বর্তমান ব্যবহার", type: "checkbox", required: true, other: true, options: ["ভবন", "খালি", "কৃষি", "কারখানা"] },
+      { id: "current_use", label: "সম্পত্তির বর্তমান ব্যবহার", type: "radio", required: true, other: true, options: ["ভবন", "খালি", "কৃষি", "কারখানা"] },
       { id: "future", label: "ভবিষ্যত সম্ভাবনা", type: "checkbox", required: false, other: true, options: ["আবাসিক", "বাণিজ্যিক", "ব্যবসায়িক", "রাস্তা বড় হবে", "কোন ভবিষ্যৎ সম্ভাবনা নাই"] },
     ],
   },
@@ -102,9 +102,10 @@ const FORM_SCHEMA = [
     ],
   },
   {
-    id: "s7", title: "৭. জরিপকারী ও মূল্য", badge: "৫ টি",
+    id: "s7", title: "৭. জরিপকারী ও মূল্য", badge: "৬ টি",
     fields: [
       { id: "surveyor", label: "জরিপকারীর নাম", type: "text", required: true },
+      { id: "signature", label: "স্বাক্ষর (নাম) — PDF এর ৫ পেজেই বসবে", type: "text", required: true, placeholder: "যে নাম স্বাক্ষর হিসেবে বসবে" },
       { id: "survey_date", label: "তারিখ", type: "date", required: true },
       { id: "amk_ref", label: "AMK রেফারেন্স", type: "text", required: true, placeholder: "যেমন: AMK/CBPLC/2026/123" },
       { id: "price_per_decimal", label: "প্রতি শতাংশ জমির বর্তমান মূল্য (টাকা)", type: "text", required: true, inputMode: "numeric", placeholder: "যেমন: 8,00,000" },
@@ -274,17 +275,21 @@ function renderForm() {
         }
         case "sketch":
           c = `<div class="sketch-tools">
-                 <button type="button" class="btn-mini active" data-tool="pen">✏️ কলম</button>
-                 <button type="button" class="btn-mini" data-tool="eraser">🧽 ইরেজার</button>
-                 <button type="button" class="btn-mini" id="sketchUndo">↩️ আগের</button>
-                 <button type="button" class="btn-mini" id="sketchClear">🗑️ মুছুন</button>
-                 <label class="btn-mini" for="sketchPhoto">📷 ছবি দিন</label>
+                 <span id="sketchDrawTools" style="display:contents">
+                   <button type="button" class="btn-mini active" data-tool="pen">✏️ কলম</button>
+                   <button type="button" class="btn-mini" data-tool="eraser">🧽 ইরেজার</button>
+                   <button type="button" class="btn-mini" id="sketchUndo">↩️ আগের</button>
+                   <button type="button" class="btn-mini" id="sketchClear">🗑️ মুছুন</button>
+                 </span>
+                 <label class="btn-mini" for="sketchPhoto" id="sketchPhotoBtn">📷 ছবি দিন</label>
+                 <button type="button" class="btn-mini hidden" id="sketchPhotoRemove">✕ ছবি সরান (আঁকতে চাইলে)</button>
                  <input type="file" id="sketchPhoto" accept="image/*" hidden />
                </div>
-               <canvas id="sketchCanvas" class="sketch-canvas"></canvas>
-               <img id="sketchPhotoPreview" class="sketch-photo hidden" alt="নকশার ছবি" />
-               <button type="button" class="btn-mini hidden" id="sketchPhotoRemove" style="margin-top:6px">✕ ছবি সরান</button>
-               <p class="hint">ঐচ্ছিক — না দিলেও PDF হবে। আঁকা ও ছবি দুটো দিলে দুটোই PDF এ যাবে।</p>`;
+               <div class="map-frame">
+                 <canvas id="sketchCanvas" class="sketch-canvas"></canvas>
+                 <img id="sketchPhotoPreview" class="sketch-photo hidden" alt="নকশার ছবি" />
+               </div>
+               <p class="hint">ঐচ্ছিক। আঙুল দিয়ে আঁকুন, অথবা হাতে আঁকা ম্যাপের ছবি দিন। ছবি দিলে PDF এ শুধু ছবিটাই যাবে, নকশার বক্সের মাঝখানে।</p>`;
           break;
       }
 
@@ -376,6 +381,7 @@ function clearAll() {
     $(`inp_${f.id}`).value = todayDMY();
     $(`inp_${f.id}`).dataset.auto = "1";
   });
+  if ($("inp_signature")) $("inp_signature").dataset.touched = "";
   sketchState.strokes = [];
   setSketchPhoto(null);
   redrawSketch();
@@ -582,6 +588,11 @@ function bindEvents() {
       if (f && f.detailWhen && t.value === f.detailWhen) setTimeout(() => $(`detail_${t.name}`)?.focus(), 40);
     }
     if (t.id === "other_unit") syncOptionVisuals("unit");
+    if (t.id === "inp_signature" && e.isTrusted) t.dataset.touched = t.value ? "1" : "";
+    if (t.id === "inp_surveyor") {
+      const sg = $("inp_signature");
+      if (sg && !sg.dataset.touched) sg.value = t.value;
+    }
     if (t.classList && t.classList.contains("date-text") && e.type === "input" && !(e.inputType || "").startsWith("delete")) {
       let d = toLatinDigits(t.value).replace(/\D/g, "").slice(0, 8);
       if (d.length > 4) d = `${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}`;
@@ -721,6 +732,9 @@ function setSketchPhoto(dataUrl) {
   img.src = dataUrl || "";
   img.classList.toggle("hidden", !dataUrl);
   $("sketchPhotoRemove").classList.toggle("hidden", !dataUrl);
+  $("sketchCanvas").classList.toggle("hidden", !!dataUrl);
+  $("sketchDrawTools").style.display = dataUrl ? "none" : "contents";
+  $("sketchPhotoBtn").textContent = dataUrl ? "📷 ছবি বদলান" : "📷 ছবি দিন";
 }
 
 function shrinkImage(file, maxSide) {
@@ -782,7 +796,9 @@ const RPT_CSS = `
 .rpt-page *{box-sizing:border-box}
 .rpt-body{width:${PAGE_W - PAD_X * 2}px;transform-origin:top left}
 .rpt-foot{position:absolute;left:${PAD_X}px;right:${PAD_X}px;bottom:26px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px}
-.rpt-foot .sg{min-width:190px;border-top:1px solid #000;padding-top:3px}
+.rpt-foot .sgw{min-width:200px;max-width:320px}
+.rpt-foot .sn{font-size:15px;font-weight:700;text-align:center;padding:0 6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpt-foot .sg{border-top:1px solid #000;padding-top:3px}
 .rpt-foot .pn{font-family:"Times New Roman",serif;font-size:13px}
 .top-meta{margin-left:52%;font-size:12px;line-height:1.6;margin-bottom:6px}
 .sec{font-weight:700;font-size:13.5px;margin:14px 0 8px}
@@ -807,14 +823,13 @@ td.bx{width:34px;text-align:center}
 .note{text-align:center;font-weight:700;font-size:12px;margin:12px 0 4px}
 .hint{font-size:11px}
 .remark{border:1px solid #777;height:190px;padding:5px 8px;margin-top:16px}
-.sketch-wrap{position:relative;margin-top:70px}
-.compass{position:absolute;right:12px;top:-74px;width:150px;height:110px;font-size:12px}
+.sketch-wrap{position:relative;margin-top:128px}
+.compass{position:absolute;right:12px;top:-126px;width:150px;height:120px;font-size:12px}
 .compass span{position:absolute}
-.sketch-box{border:1px solid #777;height:700px;display:flex;flex-direction:column}
-.sketch-box .t{border-bottom:1px solid #777;padding:3px 8px;font-size:13px;padding-right:170px}
-.sketch-box .in{flex:1;display:flex;gap:8px;padding:8px;align-items:center;justify-content:center;min-height:0}
-.sketch-box .in img{max-width:100%;max-height:100%;object-fit:contain;min-width:0}
-.sketch-box .in.two img{max-width:49%}
+.sketch-box{border:1px solid #777;height:660px}
+.sketch-box .t{border-bottom:1px solid #777;padding:3px 8px;font-size:13px;height:28px;overflow:hidden}
+.sketch-box .in{height:630px;display:flex;padding:10px;align-items:center;justify-content:center;overflow:hidden}
+.sketch-box .in img{display:block;max-width:${PAGE_W - PAD_X * 2 - 22}px;max-height:608px;width:auto;height:auto}
 `;
 
 const H = esc;
@@ -922,21 +937,21 @@ function buildPages(v) {
 
   // ---- Page 5
   const imgs = [];
-  if (sketchState.strokes.length) imgs.push(sketchState.canvas.toDataURL("image/png"));
   if (v.sketch.photo) imgs.push(v.sketch.photo);
+  else if (sketchState.strokes.length) imgs.push(sketchState.canvas.toDataURL("image/png"));
   p.push(`
     <div class="sketch-wrap">${compassSvg()}
       <div class="sketch-box"><div class="t">সম্পত্তি তে যাওয়ার নকশাঃ</div>
-        <div class="in ${imgs.length > 1 ? "two" : ""}">${imgs.map((s) => `<img src="${s}">`).join("")}</div></div>
+        <div class="in">${imgs.map((s) => `<img src="${s}">`).join("")}</div></div>
     </div>
     <div style="margin-top:14px;font-size:12px">নির্দিষ্ট কোনো স্থান থেকে দূরত্ব যা নকশা মধ্যে উল্লেখ রয়েছে:</div>
     <table><tr><td style="font-size:12px;padding:6px 8px">${distHtml(v.dist_sketch)}</td></tr></table>`);
   return p;
 }
 
-function pageShell(n, total, inner) {
+function pageShell(n, total, inner, sign) {
   return `<div class="rpt-page"><div class="rpt-body">${inner}</div>
-    <div class="rpt-foot"><div class="sg">স্বাক্ষর</div><div class="pn">Page <b>${n}</b> of <b>${total}</b></div></div></div>`;
+    <div class="rpt-foot"><div class="sgw"><div class="sn">${H(sign)}</div><div class="sg">স্বাক্ষর</div></div><div class="pn">Page <b>${n}</b> of <b>${total}</b></div></div></div>`;
 }
 
 async function waitImages(el) {
@@ -951,7 +966,7 @@ async function generatePDF(v) {
 
   const host = $("pdfHost");
   const pages = buildPages(v);
-  host.innerHTML = `<style>${RPT_CSS}</style>` + pages.map((p, i) => pageShell(i + 1, pages.length, p)).join("");
+  host.innerHTML = `<style>${RPT_CSS}</style>` + pages.map((p, i) => pageShell(i + 1, pages.length, p, v.signature)).join("");
   await waitImages(host);
 
   // long text? shrink that page a little so nothing is cut

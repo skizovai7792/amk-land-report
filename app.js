@@ -135,17 +135,25 @@ function todayISO() {
 }
 function fmtDate(iso) {
   const p = (iso || "").split("-");
-  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso || "";
+  return p.length === 3 && p[0].length === 4 ? `${p[2]}-${p[1]}-${p[0]}` : iso || "";
 }
 const todayDMY = () => fmtDate(todayISO());
+const DMY_RE = /^(\d{2})[\/\-.](\d{2})[\/\-.](\d{4})$/;
+/* any old / typed format -> dd-mm-yyyy */
+function normalizeDate(s) {
+  s = toLatinDigits(s || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return fmtDate(s);
+  const m = DMY_RE.exec(s);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : s;
+}
 function isValidDMY(s) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(toLatinDigits(s));
+  const m = DMY_RE.exec(toLatinDigits(s));
   if (!m) return false;
   const d = new Date(+m[3], +m[2] - 1, +m[1]);
   return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1];
 }
 function dmyToISO(s) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(toLatinDigits(s));
+  const m = DMY_RE.exec(toLatinDigits(s));
   return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
 }
 function isValidMobile(v) {
@@ -212,7 +220,7 @@ function renderForm() {
           break;
         case "date":
           c = `<div class="date-wrap">
-                 <input type="text" id="inp_${f.id}" class="text-input date-text" value="${todayDMY()}" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" ${NOFILL} />
+                 <input type="text" id="inp_${f.id}" class="text-input date-text" value="${todayDMY()}" inputmode="numeric" maxlength="10" placeholder="dd-mm-yyyy" data-auto="1" ${NOFILL} />
                  <button type="button" class="date-btn" data-for="${f.id}" aria-label="ক্যালেন্ডার">📅</button>
                  <input type="date" id="dp_${f.id}" class="date-native" tabindex="-1" aria-hidden="true" />
                </div>`;
@@ -324,7 +332,8 @@ function syncAllVisuals() {
 
 /* ---------------------------------------------------------------- session */
 function saveSession() {
-  const data = { inputs: {}, sketch: sketchState.strokes, photo: sketchState.photo };
+  const data = { inputs: {}, sketch: sketchState.strokes, photo: sketchState.photo, dateAuto: {} };
+  document.querySelectorAll(".date-text").forEach((el) => (data.dateAuto[el.id] = el.dataset.auto));
   document.querySelectorAll("#fieldReportForm input, #fieldReportForm textarea").forEach((el) => {
     if (!el.id || el.type === "file") return;
     data.inputs[el.id] = el.type === "radio" || el.type === "checkbox" ? el.checked : el.value;
@@ -343,6 +352,15 @@ function restoreSession() {
     if (el.type === "radio" || el.type === "checkbox") el.checked = !!v;
     else el.value = v;
   });
+  // dates: fix old format (2026-12-20 -> 20-12-2026); auto date always = today
+  document.querySelectorAll(".date-text").forEach((el) => {
+    el.value = normalizeDate(el.value);
+    const auto = !data.dateAuto || data.dateAuto[el.id] !== "0";
+    if (auto || !isValidDMY(el.value)) {
+      el.value = todayDMY();
+      el.dataset.auto = "1";
+    } else el.dataset.auto = "0";
+  });
   if (Array.isArray(data.sketch)) sketchState.strokes = data.sketch;
   if (data.photo) setSketchPhoto(data.photo);
   redrawSketch();
@@ -354,7 +372,10 @@ function clearAll() {
     if (el.type === "radio" || el.type === "checkbox") el.checked = false;
     else if (el.type !== "file") el.value = "";
   });
-  allFields().filter((f) => f.type === "date").forEach((f) => ($(`inp_${f.id}`).value = todayDMY()));
+  allFields().filter((f) => f.type === "date").forEach((f) => {
+    $(`inp_${f.id}`).value = todayDMY();
+    $(`inp_${f.id}`).dataset.auto = "1";
+  });
   sketchState.strokes = [];
   setSketchPhoto(null);
   redrawSketch();
@@ -374,7 +395,9 @@ function readAll() {
   const v = {};
   allFields().forEach((f) => {
     switch (f.type) {
-      case "text": case "tel": case "date": case "textarea":
+      case "date":
+        v[f.id] = normalizeDate(val(`inp_${f.id}`)); break;
+      case "text": case "tel": case "textarea":
         v[f.id] = val(`inp_${f.id}`); break;
       case "radio": case "checkbox":
         v[f.id] = readChoice(f.id);
@@ -423,7 +446,7 @@ function validate() {
 
     switch (f.type) {
       case "date":
-        check(isValidDMY(x), f, x ? "সঠিক তারিখ দিন (দিন/মাস/বছর)" : "লিখুন", [`inp_${f.id}`]); break;
+        check(isValidDMY(x), f, x ? "সঠিক তারিখ দিন (দিন-মাস-বছর)" : "লিখুন", [`inp_${f.id}`]); break;
       case "text": case "tel": case "textarea":
         check(!!x, f, "লিখুন", [`inp_${f.id}`]); break;
       case "radio": case "checkbox":
@@ -561,12 +584,17 @@ function bindEvents() {
     if (t.id === "other_unit") syncOptionVisuals("unit");
     if (t.classList && t.classList.contains("date-text") && e.type === "input" && !(e.inputType || "").startsWith("delete")) {
       let d = toLatinDigits(t.value).replace(/\D/g, "").slice(0, 8);
-      if (d.length > 4) d = `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-      else if (d.length > 2) d = `${d.slice(0, 2)}/${d.slice(2)}`;
+      if (d.length > 4) d = `${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}`;
+      else if (d.length > 2) d = `${d.slice(0, 2)}-${d.slice(2)}`;
       t.value = d;
     }
+    if (t.classList && t.classList.contains("date-text") && e.isTrusted) {
+      t.dataset.auto = "0"; // user changed it -> keep his date
+    }
     if (t.classList && t.classList.contains("date-native") && t.value) {
-      $(t.id.replace(/^dp_/, "inp_")).value = fmtDate(t.value);
+      const txt = $(t.id.replace(/^dp_/, "inp_"));
+      txt.value = fmtDate(t.value);
+      txt.dataset.auto = "0";
     }
     if (t.id === "inc_month") {
       const m = parseFloat(toLatinDigits(t.value).replace(/,/g, ""));
@@ -951,7 +979,7 @@ async function generatePDF(v) {
   host.innerHTML = "";
 
   const safe = (s) => toLatinDigits(s).replace(/[^A-Za-z0-9\-]+/g, "_").replace(/^_|_$/g, "").slice(0, 40);
-  const filename = `Land_Field_Report_${safe(v.amk_ref) || "AMK"}_${safe(v.survey_date || todayDMY()).replace(/_/g, "-")}.pdf`;
+  const filename = `Land_Field_Report_${safe(v.amk_ref) || "AMK"}_${safe(normalizeDate(v.survey_date) || todayDMY())}.pdf`;
   if (isNativeApp()) await saveNativePdf(doc, filename);
   else doc.save(filename);
   return filename;
@@ -1028,6 +1056,22 @@ function initPWA() {
   });
   window.addEventListener("appinstalled", () => { window.__amkDeferredPrompt = null; closeModal(); syncBtn(); });
 }
+
+/* app left open overnight / new year: auto date moves to today */
+function refreshAutoDates() {
+  let changed = false;
+  document.querySelectorAll(".date-text").forEach((el) => {
+    if (el.dataset.auto === "1" && el.value !== todayDMY()) {
+      el.value = todayDMY();
+      changed = true;
+    }
+  });
+  if (changed) { saveSession(); refreshLive(); }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAutoDates(); });
+window.addEventListener("focus", refreshAutoDates);
+window.addEventListener("pageshow", refreshAutoDates);
+setInterval(refreshAutoDates, 60000);
 
 function syncTopbarH() {
   const t = document.querySelector(".topbar");

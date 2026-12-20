@@ -1,5 +1,5 @@
 /* AMK Land Field Report — offline service worker */
-const CACHE_NAME = "amk-land-report-pwa-v6";
+const CACHE_NAME = "amk-land-report-pwa-v7";
 const PRECACHE_ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./manifest.json",
   "./vendor/jspdf.umd.min.js", "./vendor/html-to-image.min.js",

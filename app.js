@@ -13,7 +13,7 @@ const YES_NO = ["হ্যাঁ", "না"];
 const DIRS4 = ["উত্তর", "দক্ষিণ", "পূর্ব", "পশ্চিম"];
 const DIRS8 = ["উত্তর", "দক্ষিণ", "পূর্ব", "পশ্চিম", "উত্তর-পূর্ব", "উত্তর-পশ্চিম", "দক্ষিণ-পূর্ব", "দক্ষিণ-পশ্চিম"];
 const BOUNDARY_COLS = [
-  { k: "chow", label: "বর্তমান চৌহোদ্দি" },
+  { k: "chow", label: "বর্তমান চৌহোদ্দি", req: true },
   { k: "struct", label: "বর্তমান স্থাপনা" },
   { k: "border", label: "সীমানা" },
   { k: "road", label: "প্রবেশ পথ (রাস্তা)" },
@@ -63,17 +63,17 @@ const FORM_SCHEMA = [
   },
   {
     id: "s4", title: "৪. সম্পত্তির চৌহোদ্দি", badge: "৪ দিক",
-    fields: [{ id: "boundary", label: "চৌহোদ্দি (প্রতিটি দিকের সব ঘর)", type: "boundary", required: true }],
+    fields: [{ id: "boundary", label: "চৌহোদ্দি (প্রতিটি দিকের বর্তমান চৌহোদ্দি)", type: "boundary", required: true }],
   },
   {
-    id: "s5", title: "৫. সম্পত্তির অন্যান্য বৈশিষ্ট্য", badge: "২৩ টি",
+    id: "s5", title: "৫. সম্পত্তির অন্যান্য বৈশিষ্ট্য", badge: "১৬ টি জরুরি",
     fields: [
       { id: "electricity", label: "বিদ্যুৎ", type: "checkbox", required: true, other: true, options: ["DPDC", "DESCO", "WAPDA", "WZPDCL", "পল্লী বিদ্যুৎ", "কোন বিদ্যুৎ নাই"] },
       { id: "gas", label: "গ্যাস", type: "checkbox", required: true, other: true, options: ["তিতাস", "জালালাবাদ", "এলপিজি", "কোন গ্যাস নাই"] },
       { id: "water", label: "পানি সরবরাহ", type: "checkbox", required: true, other: true, options: ["ওয়াসা", "অগভীর নলকূপ", "গভীর নলকূপ", "কোন পানি নাই"] },
       { id: "sewerage", label: "পয়ঃনিষ্কাশন ব্যবস্থা", type: "radio", required: true, options: YES_NO },
-      { id: "internet", label: "ইন্টারনেট", type: "radio", required: true, options: YES_NO },
-      { id: "satellite", label: "স্যাটেলাইট / গুগল অবস্থান", type: "radio", required: true, options: YES_NO },
+      { id: "internet", label: "ইন্টারনেট", type: "radio", required: false, options: YES_NO },
+      { id: "satellite", label: "স্যাটেলাইট / গুগল অবস্থান", type: "radio", required: false, options: YES_NO },
       { id: "transport", label: "পরিবহন সুবিধা", type: "checkbox", required: true, other: true, options: ["বাস", "ট্রাক", "পিকআপ ভ্যান", "গাড়ি", "রিকশা", "অ্যাম্বুলেন্স", "ফায়ার সার্ভিস যানবাহন", "সিএনজি", "মোটরসাইকেল"] },
       { id: "land_nature", label: "জমির প্রকৃতি", type: "radio", required: true, other: true, options: ["উঁচু", "নিচু", "সমতল"] },
       { id: "prop_type", label: "সম্পত্তির বিবরণ", type: "radio", required: true, options: ["জমি", "জমি ও ভবন", "অ্যাপার্টমেন্ট (ফ্ল্যাট)"] },
@@ -82,15 +82,15 @@ const FORM_SCHEMA = [
       { id: "use_restriction", label: "ব্যবহারের সীমাবদ্ধতা", type: "radio", required: true, options: YES_NO, detailWhen: "হ্যাঁ",
         hint: "চলাচলের রাস্তা আছে কিনা / কোন মামলা আছে কিনা / জমি দখলে আছে কিনা ইত্যাদি", detailPlaceholder: "কী সীমাবদ্ধতা? বিস্তারিত লিখুন" },
       { id: "waterlogging", label: "বৃষ্টি/বন্যায় জলাবদ্ধতা হবার সম্ভাবনা", type: "radio", required: true, options: YES_NO },
-      { id: "dap", label: "ড্যাপ এর আওতাভুক্ত কি না?", type: "radio", required: true, options: YES_NO },
+      { id: "dap", label: "ড্যাপ এর আওতাভুক্ত কি না?", type: "radio", required: false, options: YES_NO },
       { id: "possession", label: "বর্তমান দখল", type: "radio", required: true, other: true, options: ["মালিক"] },
-      { id: "dist_govt", label: "নিকটবর্তী সরকারি প্রতিষ্ঠানের দূরত্ব", type: "distance", required: true },
+      { id: "dist_govt", label: "নিকটবর্তী সরকারি প্রতিষ্ঠানের দূরত্ব", type: "distance", required: false },
       { id: "dist_landmark", label: "নিকটবর্তী বিশিষ্ট স্থান থেকে দূরত্ব", type: "distance", required: true },
       { id: "dist_road", label: "নিকটবর্তী প্রধান সড়ক থেকে দূরত্ব", type: "distance", required: true },
-      { id: "dist_bank", label: "নিকটবর্তী ব্যাংক শাখা / অফিস থেকে দূরত্ব", type: "distance", required: true },
-      { id: "income", label: "সম্পত্তি থেকে বার্ষিক আয় (আনুমানিক, টাকা)", type: "income", required: true },
+      { id: "dist_bank", label: "নিকটবর্তী ব্যাংক শাখা / অফিস থেকে দূরত্ব", type: "distance", required: false },
+      { id: "income", label: "সম্পত্তি থেকে বার্ষিক আয় (আনুমানিক, টাকা)", type: "income", required: false },
       { id: "current_use", label: "সম্পত্তির বর্তমান ব্যবহার", type: "checkbox", required: true, other: true, options: ["ভবন", "খালি", "কৃষি", "কারখানা"] },
-      { id: "future", label: "ভবিষ্যত সম্ভাবনা", type: "checkbox", required: true, other: true, options: ["আবাসিক", "বাণিজ্যিক", "ব্যবসায়িক", "রাস্তা বড় হবে", "কোন ভবিষ্যৎ সম্ভাবনা নাই"] },
+      { id: "future", label: "ভবিষ্যত সম্ভাবনা", type: "checkbox", required: false, other: true, options: ["আবাসিক", "বাণিজ্যিক", "ব্যবসায়িক", "রাস্তা বড় হবে", "কোন ভবিষ্যৎ সম্ভাবনা নাই"] },
     ],
   },
   {
@@ -114,10 +114,10 @@ const FORM_SCHEMA = [
     ],
   },
   {
-    id: "s8", title: "৮. সম্পত্তিতে যাওয়ার নকশা", badge: "হ্যান্ড ম্যাপ",
+    id: "s8", title: "৮. সম্পত্তিতে যাওয়ার নকশা", badge: "ঐচ্ছিক",
     fields: [
-      { id: "sketch", label: "নকশা (আঙুল দিয়ে আঁকুন অথবা হাতে আঁকা ম্যাপের ছবি দিন)", type: "sketch", required: true },
-      { id: "dist_sketch", label: "নির্দিষ্ট কোনো স্থান থেকে দূরত্ব যা নকশার মধ্যে উল্লেখ রয়েছে", type: "distance", required: true },
+      { id: "sketch", label: "নকশা (আঙুল দিয়ে আঁকুন অথবা হাতে আঁকা ম্যাপের ছবি দিন)", type: "sketch", required: false },
+      { id: "dist_sketch", label: "নির্দিষ্ট কোনো স্থান থেকে দূরত্ব যা নকশার মধ্যে উল্লেখ রয়েছে", type: "distance", required: false },
     ],
   },
 ];
@@ -218,8 +218,8 @@ function renderForm() {
           break;
         case "boundary":
           c = DIRS4.map((d, di) => `<div class="dir-block" id="dir_${di}"><div class="dir-title">${d}</div><div class="dir-grid">${BOUNDARY_COLS.map(
-            (col) => `<div><label for="bd_${di}_${col.k}">${col.label}</label>${textInput(`bd_${di}_${col.k}`, { placeholder: col.k === "road" ? "যেমন: ১২ ফুট পাকা / নাই" : "লিখুন / নাই" })}</div>`
-          ).join("")}</div></div>`).join("") + `<p class="hint">কিছু না থাকলে "নাই" লিখুন — খালি রাখা যাবে না।</p>`;
+            (col) => `<div><label for="bd_${di}_${col.k}">${col.label}${col.req ? ' <span class="req-star">*</span>' : ""}</label>${textInput(`bd_${di}_${col.k}`, { placeholder: col.k === "road" ? "যেমন: ১২ ফুট পাকা" : col.req ? "যেমন: আব্দুল মালেকের জমি" : "ঐচ্ছিক" })}</div>`
+          ).join("")}</div></div>`).join("") + `<p class="hint">"বর্তমান চৌহোদ্দি" ৪ দিকেই লাগবে। বাকি ঘর ঐচ্ছিক।</p>`;
           break;
         case "distance":
           c = distanceControl(f.id);
@@ -261,7 +261,7 @@ function renderForm() {
                <canvas id="sketchCanvas" class="sketch-canvas"></canvas>
                <img id="sketchPhotoPreview" class="sketch-photo hidden" alt="নকশার ছবি" />
                <button type="button" class="btn-mini hidden" id="sketchPhotoRemove" style="margin-top:6px">✕ ছবি সরান</button>
-               <p class="hint">আঁকা ও ছবি — যেকোনো একটা দিলেই হবে। দুটো দিলে দুটোই PDF এ যাবে।</p>`;
+               <p class="hint">ঐচ্ছিক — না দিলেও PDF হবে। আঁকা ও ছবি দুটো দিলে দুটোই PDF এ যাবে।</p>`;
           break;
       }
 
@@ -417,7 +417,7 @@ function validate() {
         x.forEach((ok, i) => check(ok, f, "টিক দিন", [`cl_lbl_${i}`], `${i + 1}. ${f.items[i]}`)); break;
       case "boundary":
         x.forEach((rowV, di) => {
-          const empty = BOUNDARY_COLS.filter((c) => !rowV[c.k]);
+          const empty = BOUNDARY_COLS.filter((c) => c.req && !rowV[c.k]);
           check(empty.length === 0, f, `${empty.map((c) => c.label).join(", ")} বাকি`, empty.map((c) => `bd_${di}_${c.k}`), DIRS4[di]);
         });
         break;

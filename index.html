@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="bn" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
   <meta id="amkViewportMeta" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>AMK জমির ফিল্ড রিপোর্ট</title>
   <meta name="theme-color" content="#ffffff" />
@@ -112,7 +113,7 @@
       if ("caches" in window) {
         caches.keys().then(function (keys) {
           var stale = keys.filter(function (k) {
-            return k.indexOf("amk-land-report-pwa-") === 0 && k !== "amk-land-report-pwa-v3";
+            return k.indexOf("amk-land-report-pwa-") === 0 && k !== "amk-land-report-pwa-v5";
           });
           if (stale.length > 0) {
             Promise.all(stale.map(function (k) { return caches.delete(k); })).then(function () {
@@ -130,7 +131,7 @@
   </script>
 
 </head>
-<body>
+<body translate="no" class="notranslate">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -208,6 +209,6 @@
 
   <script src="vendor/jspdf.umd.min.js"></script>
   <script src="vendor/html-to-image.min.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

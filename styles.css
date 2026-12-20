@@ -670,3 +670,7 @@ body { background: #f5f5f5; }
 .dir-title, .comp-head { color: #111827; }
 .alert-success { background: #fff; border-color: #d1d5db; color: #111827; }
 .btn-secondary { background: #fff; border: 1px solid #d1d5db; color: #111827; }
+.date-wrap { position: relative; display: flex; gap: 8px; align-items: stretch; }
+.date-wrap .date-text { flex: 1; }
+.date-btn { flex-shrink: 0; width: 48px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; font-size: 20px; cursor: pointer; }
+.date-native { position: absolute; right: 0; bottom: 0; width: 48px; height: 100%; opacity: 0; pointer-events: none; }

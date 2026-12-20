@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=1" />
+  <link rel="stylesheet" href="styles.css?v=2" />
     <script>
     // 1. Capture `beforeinstallprompt` immediately in <head> so fast cached loads NEVER miss it!
     window.__amkDeferredPrompt = null;
@@ -113,7 +113,7 @@
       if ("caches" in window) {
         caches.keys().then(function (keys) {
           var stale = keys.filter(function (k) {
-            return k.indexOf("amk-land-report-pwa-") === 0 && k !== "amk-land-report-pwa-v5";
+            return k.indexOf("amk-land-report-pwa-") === 0 && k !== "amk-land-report-pwa-v6";
           });
           if (stale.length > 0) {
             Promise.all(stale.map(function (k) { return caches.delete(k); })).then(function () {
@@ -209,6 +209,6 @@
 
   <script src="vendor/jspdf.umd.min.js"></script>
   <script src="vendor/html-to-image.min.js"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

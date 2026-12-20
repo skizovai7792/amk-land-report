@@ -135,7 +135,18 @@ function todayISO() {
 }
 function fmtDate(iso) {
   const p = (iso || "").split("-");
-  return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : iso || "";
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso || "";
+}
+const todayDMY = () => fmtDate(todayISO());
+function isValidDMY(s) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(toLatinDigits(s));
+  if (!m) return false;
+  const d = new Date(+m[3], +m[2] - 1, +m[1]);
+  return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1];
+}
+function dmyToISO(s) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(toLatinDigits(s));
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
 }
 function isValidMobile(v) {
   let d = toLatinDigits(v).replace(/\D/g, "");
@@ -200,7 +211,11 @@ function renderForm() {
           c = textInput(`inp_${f.id}`, { placeholder: f.placeholder, inputMode: f.type === "tel" ? "tel" : f.inputMode, type: f.type === "tel" ? "tel" : "text" });
           break;
         case "date":
-          c = `<input type="date" id="inp_${f.id}" class="text-input" value="${todayISO()}" autocomplete="off" />`;
+          c = `<div class="date-wrap">
+                 <input type="text" id="inp_${f.id}" class="text-input date-text" value="${todayDMY()}" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" ${NOFILL} />
+                 <button type="button" class="date-btn" data-for="${f.id}" aria-label="ক্যালেন্ডার">📅</button>
+                 <input type="date" id="dp_${f.id}" class="date-native" tabindex="-1" aria-hidden="true" />
+               </div>`;
           break;
         case "textarea":
           c = `<textarea id="inp_${f.id}" name="nf_${f.id}_${NONCE}" class="textarea-input" placeholder="${esc(f.placeholder || "")}" ${NOFILL}></textarea>`;
@@ -339,7 +354,7 @@ function clearAll() {
     if (el.type === "radio" || el.type === "checkbox") el.checked = false;
     else if (el.type !== "file") el.value = "";
   });
-  allFields().filter((f) => f.type === "date").forEach((f) => ($(`inp_${f.id}`).value = todayISO()));
+  allFields().filter((f) => f.type === "date").forEach((f) => ($(`inp_${f.id}`).value = todayDMY()));
   sketchState.strokes = [];
   setSketchPhoto(null);
   redrawSketch();
@@ -407,7 +422,9 @@ function validate() {
     if (!req) return;
 
     switch (f.type) {
-      case "text": case "tel": case "date": case "textarea":
+      case "date":
+        check(isValidDMY(x), f, x ? "সঠিক তারিখ দিন (দিন/মাস/বছর)" : "লিখুন", [`inp_${f.id}`]); break;
+      case "text": case "tel": case "textarea":
         check(!!x, f, "লিখুন", [`inp_${f.id}`]); break;
       case "radio": case "checkbox":
         choiceCheck(f, x, f.id, f.type === "checkbox");
@@ -542,6 +559,15 @@ function bindEvents() {
       if (f && f.detailWhen && t.value === f.detailWhen) setTimeout(() => $(`detail_${t.name}`)?.focus(), 40);
     }
     if (t.id === "other_unit") syncOptionVisuals("unit");
+    if (t.classList && t.classList.contains("date-text") && e.type === "input" && !(e.inputType || "").startsWith("delete")) {
+      let d = toLatinDigits(t.value).replace(/\D/g, "").slice(0, 8);
+      if (d.length > 4) d = `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+      else if (d.length > 2) d = `${d.slice(0, 2)}/${d.slice(2)}`;
+      t.value = d;
+    }
+    if (t.classList && t.classList.contains("date-native") && t.value) {
+      $(t.id.replace(/^dp_/, "inp_")).value = fmtDate(t.value);
+    }
     if (t.id === "inc_month") {
       const m = parseFloat(toLatinDigits(t.value).replace(/,/g, ""));
       const y = $("inc_year");
@@ -554,6 +580,13 @@ function bindEvents() {
   form.addEventListener("change", onChange);
   form.addEventListener("input", onChange);
   form.addEventListener("submit", handleSubmit);
+  form.addEventListener("click", (e) => {
+    const b = e.target.closest(".date-btn");
+    if (!b) return;
+    const dp = $(`dp_${b.dataset.for}`);
+    dp.value = dmyToISO($(`inp_${b.dataset.for}`).value) || todayISO();
+    try { dp.showPicker(); } catch (_) { dp.focus(); dp.click(); }
+  });
 
   $("resetBtn").addEventListener("click", () => {
     if (!confirm("সব তথ্য মুছে ফেলবেন?")) return;
@@ -804,7 +837,7 @@ function buildPages(v) {
       <td>${i + 6 === 10 ? "১০" : BN_DIGITS[i + 6]}. ${H(CHECKLIST_ITEMS[i + 5])}</td><td class="bx"><span class="box-only ${v.checklist[i + 5] ? "on" : ""}"></span></td></tr>`;
   }
   p.push(`
-    <div class="top-meta">একাউন্টের নামঃ ${fl(v.account_name, 160)}<br>AMK রেফারেন্সঃ ${fl(v.amk_ref, 160)}<br>তারিখঃ ${fl(fmtDate(v.survey_date), 100)}</div>
+    <div class="top-meta">একাউন্টের নামঃ ${fl(v.account_name, 160)}<br>AMK রেফারেন্সঃ ${fl(v.amk_ref, 160)}<br>তারিখঃ ${fl(v.survey_date, 100)}</div>
     <div class="sec first">১. চেক লিস্ট:</div>
     <div class="sub" style="margin-top:20px">জমির জন্যঃ</div>
     <table>${cl}</table>
@@ -853,7 +886,7 @@ function buildPages(v) {
     <div class="remark">মন্তব্যঃ <span class="wrap">${H(v.remarks)}</span></div>
     <table class="mid" style="margin-top:24px">
       ${tr(F.surveyor.label, H(v.surveyor))}
-      ${tr(F.survey_date.label, H(fmtDate(v.survey_date)))}
+      ${tr(F.survey_date.label, H(v.survey_date))}
       ${tr(F.amk_ref.label, H(v.amk_ref))}
       ${tr("প্রতি শতাংশে জমির বর্তমান মূল্য (টাকা)", H(v.price_per_decimal))}
       ${tr("প্রতি বর্গফুট ফ্ল্যাটের/বিল্ডিং মূল্য (টাকা)", H(v.price_per_sqft) || "প্রযোজ্য নয়")}
@@ -918,7 +951,7 @@ async function generatePDF(v) {
   host.innerHTML = "";
 
   const safe = (s) => toLatinDigits(s).replace(/[^A-Za-z0-9\-]+/g, "_").replace(/^_|_$/g, "").slice(0, 40);
-  const filename = `Land_Field_Report_${safe(v.amk_ref) || "AMK"}_${safe(v.survey_date || todayISO())}.pdf`;
+  const filename = `Land_Field_Report_${safe(v.amk_ref) || "AMK"}_${safe(v.survey_date || todayDMY()).replace(/_/g, "-")}.pdf`;
   if (isNativeApp()) await saveNativePdf(doc, filename);
   else doc.save(filename);
   return filename;

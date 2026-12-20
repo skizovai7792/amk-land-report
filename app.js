@@ -19,7 +19,7 @@ const BOUNDARY_COLS = [
   { k: "road", label: "প্রবেশ পথ (রাস্তা)" },
 ];
 const COMP_ROWS = 7;
-const COMP_MIN = 3;
+const COMP_MIN = 0; // price sources optional
 
 const CHECKLIST_ITEMS = [
   "গুগল ম্যাপ শেয়ার",
@@ -56,7 +56,7 @@ const FORM_SCHEMA = [
     id: "s3", title: "৩. সম্পত্তির বিবরণ", badge: "জমি/বিল্ডিং/ফ্ল্যাট",
     fields: [
       { id: "prop_address", label: "সম্পত্তির ঠিকানা", type: "textarea", required: true, placeholder: "দাগ/মৌজা/গ্রাম/থানা/জেলা ..." },
-      { id: "land_area", label: "জমির মোট ক্ষেত্রফল (শতাংশ)", type: "text", required: true, inputMode: "decimal", placeholder: "যেমন: 5.25" },
+      { id: "land_area", label: "জমির মোট ক্ষেত্রফল (শতাংশ)", type: "text", required: false, inputMode: "decimal", placeholder: "যেমন: 5.25" },
       { id: "undivided_share", label: "অচিহ্নিত অবিভক্ত অংশ (শতাংশ)", type: "text", required: false, inputMode: "decimal", placeholder: "প্রযোজ্য হলে" },
       { id: "how_to_reach", label: "সম্পত্তির ঠিকানায় যাব কীভাবে", type: "textarea", required: true, placeholder: "যেমন: ... বাসস্ট্যান্ড থেকে রিকশায় ১০ মিনিট ..." },
     ],
@@ -94,10 +94,10 @@ const FORM_SCHEMA = [
     ],
   },
   {
-    id: "s6", title: "৬. মূল্যের তথ্য (জমির জন্য)", badge: `কমপক্ষে ${COMP_MIN} জন`,
+    id: "s6", title: "৬. মূল্যের তথ্য (জমির জন্য)", badge: "একক জরুরি",
     fields: [
       { id: "unit", label: "জমির একক", type: "unit", required: true },
-      { id: "comparables", label: "মূল্যের তথ্য সংগ্রহ (স্থানীয় সূত্র)", type: "comparables", required: true },
+      { id: "comparables", label: "মূল্যের তথ্য সংগ্রহ (স্থানীয় সূত্র)", type: "comparables", required: false },
       { id: "remarks", label: "মন্তব্য", type: "textarea", required: false, placeholder: "যেকোনো অতিরিক্ত তথ্য..." },
     ],
   },
@@ -269,7 +269,7 @@ function renderForm() {
               </div></div>`;
           }
           c = `<span class="sub-label">মূল্য কিসের?</span>${optionPills("comp_kind", ["জমি", "ফ্লাট"], false, false)}
-               <p class="hint">কমপক্ষে ${COMP_MIN} জনের পূর্ণ তথ্য দিন। কোনো সারি শুরু করলে পুরোটা পূরণ করতে হবে।</p>${rows}`;
+               <p class="hint">ঐচ্ছিক — যতজনের তথ্য পান লিখুন।</p>${rows}`;
           break;
         }
         case "sketch":
@@ -880,7 +880,7 @@ function buildPages(v) {
     <div class="sec" style="margin-top:22px">৩. সম্পত্তির বিবরণ: (সম্পত্তি= জমি/বিল্ডিং/ফ্লাট)</div>
     <table class="tall">
       ${tr(F.prop_address.label, `<span class="wrap">${H(v.prop_address)}</span>`)}
-      ${tr("জমির মোট ক্ষেত্রফল (শতাংশ) /<br>অচিহ্নিত অবিভক্ত অংশ (শতাংশ)", `${H(v.land_area)} শতাংশ / ${v.undivided_share ? H(v.undivided_share) + " শতাংশ" : "—"}`)}
+      ${tr("জমির মোট ক্ষেত্রফল (শতাংশ) /<br>অচিহ্নিত অবিভক্ত অংশ (শতাংশ)", `${v.land_area ? H(v.land_area) + " শতাংশ" : "—"} / ${v.undivided_share ? H(v.undivided_share) + " শতাংশ" : "—"}`)}
       ${tr(F.how_to_reach.label, `<span class="wrap">${H(v.how_to_reach)}</span>`, "")}
     </table>`);
 
